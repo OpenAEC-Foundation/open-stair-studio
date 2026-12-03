@@ -3,11 +3,16 @@
 //
 //   node stair-api.mjs --list                     operations with their input schema (JSON)
 //   echo '{"operation":"derive","input":{"stair":{"floorHeight":2700}}}' | node stair-api.mjs
+//   OSS_API_TOKEN=<32+ chars> node stair-api.mjs --serve
+//                                                 the same as an HTTP service (OSS_LISTEN_ADDR, default 127.0.0.1:3457):
+//                                                 GET /api/v1/health, GET /api/v1/operations, POST /api/v1/operations/{name}
 //
 // The answer is one JSON object on stdout: {"ok":true,"result":...} or {"ok":false,"error":{"code","message"}}. An
 // input is a whole saved project (`project`, as in a .oss.json file) or changes on the starter project (`stair`,
 // `regulatory`, `engineering`, `estimate`, `project`). Nothing is read from or written to disk.
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -233,7 +238,58 @@ async function main() {
   return { ok: true, version: starterProject.version, result: await run(request.operation, request.input) };
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+const STATUS = { unknown_operation: 404, too_large: 413, invalid_json: 400 };
+const statusOf = (code) => STATUS[code] ?? (code?.startsWith('invalid_') ? 422 : 500);
+const digest = (text) => createHash('sha256').update(text).digest();
+
+/** The HTTP service: the same operations behind a Bearer token, one JSON answer per request. */
+export function createService(token) {
+  if (typeof token !== 'string' || token.length < 32 || /\s/.test(token)) throw new Error('OSS_API_TOKEN requires at least 32 characters without spaces');
+  const expected = digest('Bearer ' + token);
+  return createServer({ requestTimeout: 130000, headersTimeout: 10000 }, async (req, res) => {
+    const reply = (status, body) => {
+      res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...(status === 401 ? { 'WWW-Authenticate': 'Bearer' } : {}) });
+      res.end(JSON.stringify(body));
+    };
+    const fail = (code, message) => reply(statusOf(code), { ok: false, error: { code, message } });
+    const path = (req.url ?? '').split('?')[0];
+    if (req.method === 'GET' && path === '/api/v1/health') return reply(200, { status: 'ok', version: starterProject.version });
+    if (!timingSafeEqual(expected, digest(req.headers.authorization ?? ''))) return reply(401, { ok: false, error: { code: 'unauthorized', message: 'A valid Bearer token is required.' } });
+    if (req.method === 'GET' && path === '/api/v1/operations') return reply(200, list());
+    const match = /^\/api\/v1\/operations\/([a-z_]{1,40})$/.exec(path);
+    if (!match) return fail('unknown_operation', `Unknown route: ${req.method} ${path}`);
+    if (req.method !== 'POST') return reply(405, { ok: false, error: { code: 'method_not_allowed', message: 'Use POST.' } });
+    try {
+      const chunks = [];
+      let size = 0;
+      for await (const chunk of req) {
+        size += chunk.length;
+        if (size > MAX_INPUT) throw new ApiError('too_large', 'The input is larger than 2 MiB.');
+        chunks.push(chunk);
+      }
+      const text = Buffer.concat(chunks).toString('utf8').trim();
+      let input = {};
+      try {
+        input = text ? JSON.parse(text) : {};
+      } catch {
+        throw new ApiError('invalid_json', 'The request is not valid JSON.');
+      }
+      reply(200, { ok: true, version: starterProject.version, result: await run(match[1], input) });
+    } catch (error) {
+      fail(error.code ?? 'error', String(error.message ?? error).slice(0, 2000));
+    }
+  });
+}
+
+function serve() {
+  const [host, port] = (process.env.OSS_LISTEN_ADDR ?? '127.0.0.1:3457').split(/:(?=\d+$)/);
+  const server = createService(process.env.OSS_API_TOKEN ?? '');
+  server.listen(Number(port), host, () => process.stderr.write(`Open Stair Studio API listening on ${host}:${port}\n`));
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1] && process.argv.includes('--serve')) {
+  serve();
+} else if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   // The kernel logs its own warnings; keep stdout for the one JSON answer.
   console.log = console.info = console.warn = (...args) => process.stderr.write(args.join(' ') + '\n');
   main()

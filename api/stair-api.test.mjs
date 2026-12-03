@@ -33,3 +33,28 @@ test('rejects an unknown operation and an invalid project', async () => {
   await assert.rejects(run('nope', {}), { code: 'unknown_operation' });
   await assert.rejects(run('derive', { stair: 'x' }), { code: 'invalid_input' });
 });
+
+test('the HTTP service: token, operations and status codes', async () => {
+  const { createService } = await import('./stair-api.mjs');
+  const token = 'x'.repeat(40);
+  assert.throws(() => createService('kort'));
+  const server = createService(token).listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  const base = `http://127.0.0.1:${server.address().port}/api/v1`;
+  const auth = { Authorization: `Bearer ${token}` };
+  try {
+    assert.equal((await fetch(`${base}/health`)).status, 200);
+    assert.equal((await fetch(`${base}/operations`)).status, 401);
+    const ops = await (await fetch(`${base}/operations`, { headers: auth })).json();
+    assert.ok(ops.some((op) => op.name === 'check'));
+    const post = (name, body) => fetch(`${base}/operations/${name}`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body });
+    const derive = await post('derive', JSON.stringify({ stair: { floorHeight: 2700, risers: 15 } }));
+    assert.equal(derive.status, 200);
+    assert.equal((await derive.json()).result.riseMm, 180);
+    assert.equal((await post('derive', JSON.stringify({ stair: 'x' }))).status, 422);
+    assert.equal((await post('nope', '{}')).status, 404);
+    assert.equal((await post('derive', '{kapot')).status, 400);
+  } finally {
+    server.close();
+  }
+});

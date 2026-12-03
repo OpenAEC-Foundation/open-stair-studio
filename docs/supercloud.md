@@ -34,5 +34,24 @@ echo '{"operation":"check","input":{"stair":{"floorHeight":2700,"going":230}}}' 
 
 De invoer is een heel project (`project`, zoals een `.oss.json`) of wijzigingen op het startproject (`stair`,
 `regulatory`, `engineering`, `estimate`). Elke invoer gaat door `readProject`, net als een geopend bestand. Het antwoord is
-één JSON-object: `{"ok": true, "result": …}` of `{"ok": false, "error": {"code", "message"}}`. De SuperCloud roept hem aan
-vanuit de app `open_stair` op een klantsite. Tests: `npm run verify:api`.
+één JSON-object: `{"ok": true, "result": …}` of `{"ok": false, "error": {"code", "message"}}`. Tests: `npm run verify:api`.
+
+### Als HTTP-dienst
+
+Met `--serve` is dezelfde API een HTTP-dienst van de app zelf, met dezelfde routes als de dienst van Open Frame Studio. Hij
+vraagt een sleutel van minstens 32 tekens in `OSS_API_TOKEN` en luistert op `OSS_LISTEN_ADDR` (standaard
+`127.0.0.1:3457`).
+
+```bash
+OSS_API_TOKEN=<sleutel> node dist-api/stair-api.mjs --serve
+curl -s -H "Authorization: Bearer <sleutel>" -H "Content-Type: application/json" \
+  -d '{"stair":{"floorHeight":2700,"going":230}}' http://127.0.0.1:3457/api/v1/operations/check
+```
+
+| Route | Wat |
+|---|---|
+| `GET /api/v1/health` | Status en versie (zonder sleutel) |
+| `GET /api/v1/operations` | De bewerkingen met hun invoerschema |
+| `POST /api/v1/operations/{naam}` | Eén bewerking; de invoer is het lichaam |
+
+Een fout in de invoer geeft 422, een onbekende bewerking 404, ongeldige JSON 400, meer dan 2 MiB 413.
