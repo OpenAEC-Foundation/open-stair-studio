@@ -16,9 +16,16 @@
     count=meshes.length;
     await tick();
     if(count) preview(meshes);
-    dialog.returnValue='';
     dialog.showModal();
     return new Promise(done=>resolve=done);
+  }
+  function finish(result) {
+    // The native close event runs in a later task. Resolve now so the next
+    // edit cannot reach the previous project while the dialog is already gone.
+    resolve?.(result);
+    resolve=null;
+    next=null;
+    dialog.close();
   }
   function preview(meshes) {
     const ctx=canvas.getContext('2d');
@@ -45,7 +52,7 @@
   }
 </script>
 
-<dialog bind:this={dialog} class="oa-dialog" aria-label="IFCX-bestandsdetails" onclose={()=>{resolve?.(dialog.returnValue==='open'?next:null); next=null;}}>
+<dialog bind:this={dialog} class="oa-dialog" aria-label="IFCX-bestandsdetails" oncancel={()=>finish(null)}>
   <h2 class="oa-heading oa-heading--dialog">{fileName}</h2>
   <p>Bestand · IFCX {version} &nbsp; | &nbsp; Stair Studio · IFCX {schemaVersion}</p>
   {#if warning}<p>{warning}</p>{/if}
@@ -53,8 +60,8 @@
   {#if next}<p>{next.project.name} · {Number(next.stairEnabled)+next.stairwell.instances.length} ontwerpen · {count} meshes</p>
   {:else}<p>Alleen ter inzage · {reason}</p>{/if}
   <div class="oa-dialog-actions">
-    <button class="oa-button" onclick={()=>dialog.close('cancel')}>Sluiten</button>
-    {#if next}<button class="oa-button oa-button--primary" onclick={()=>dialog.close('open')}>Project openen</button>{/if}
+    <button class="oa-button" onclick={()=>finish(null)}>Sluiten</button>
+    {#if next}<button class="oa-button oa-button--primary" onclick={()=>finish(next)}>Project openen</button>{/if}
   </div>
 </dialog>
 <style>

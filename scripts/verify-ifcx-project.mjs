@@ -5,7 +5,7 @@ import * as IFC from 'web-ifc';
 import {registerRustCore} from '../src/stair-core-register.js';
 import {createIfc4WithApi} from '../src/ifc-export-core.js';
 import {createIfcxWithApi} from '../src/ifcx-export.js';
-import {generateStairGeometry} from '../src/stair.js';
+import {generateStairGeometry,starterProject} from '../src/stair.js';
 import {createStairwellIfc} from '../src/stairwell-ifc.js';
 import {fileVersion,makeProject,readEditable,schemaUri,schemaVersion,versionWarning} from '../src/ifcx-project.js';
 import {newInstance} from '../src/stairwell.js';
@@ -152,7 +152,7 @@ const inputs=doc=>{
 const upgraded=await save(opened);
 assert.deepEqual(inputs(upgraded),inputs(old));
 assert(!JSON.stringify(upgraded).includes('definitionPath'));
-assert.deepEqual(upgraded.data[0].attributes['openaec::stair::project'].settings,saved.settings);
+assert.deepEqual(upgraded.data[0].attributes['openaec::stair::project'].settings,{...saved.settings,version:starterProject.version});
 assert.equal(upgraded.header.openaecSchema,schemaVersion);
 assert.deepEqual(upgraded.imports,[{uri:schemaUri},{uri:'urn:example:finish'}]);
 assert.deepEqual(upgraded.schemas,{'example::finish':{value:{dataType:'String'}}});
