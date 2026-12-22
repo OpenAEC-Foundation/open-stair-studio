@@ -8,7 +8,7 @@
 //                                                 GET /api/v1/health, GET /api/v1/operations, POST /api/v1/operations/{name}
 //
 // The answer is one JSON object on stdout: {"ok":true,"result":...} or {"ok":false,"error":{"code","message"}}. An
-// input is a whole saved project (`project`, as in a .oss.json file) or changes on the starter project (`stair`,
+// input is a whole saved project (`project`, as in a .ifcx file) or changes on the starter project (`stair`,
 // `regulatory`, `engineering`, `estimate`, `project`). Nothing is read from or written to disk.
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -18,7 +18,7 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deriveStair, generateStairGeometry, inspectStair, calculateEstimate, stairFamilies, stairForSystem, starterProject } from '../src/stair.js';
 import { ruleProfiles } from '../src/bbl-profiles.js';
-import { readProject } from '../src/project.js';
+import { readEditable } from '../src/ifcx-project.js';
 import { assembleWell } from '../src/stairwell.js';
 import { createStairwellIfc } from '../src/stairwell-ifc.js';
 import { deriveEngineering } from '../src/engineering.js';
@@ -39,11 +39,11 @@ class ApiError extends Error {
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
-/** The project for an input: a whole saved project, or changes on the starter project; always through readProject. */
+/** The project for an input: a whole saved project, or changes on the starter project; always through readEditable. */
 export function projectFrom(input = {}) {
   if (!isRecord(input)) throw new ApiError('invalid_input', 'The input must be an object.');
   let raw;
-  if (isRecord(input.project) && ('stair' in input.project || 'stairEnabled' in input.project || 'stairwell' in input.project)) raw = input.project;
+  if (isRecord(input.project) && ('header' in input.project || 'data' in input.project || 'stair' in input.project || 'stairEnabled' in input.project || 'stairwell' in input.project)) raw = input.project;
   else {
     raw = structuredClone(starterProject);
     if (isRecord(input.project)) Object.assign(raw.project, input.project);
@@ -54,7 +54,8 @@ export function projectFrom(input = {}) {
     }
   }
   try {
-    return readProject(raw);
+    if ('header' in raw && !raw.header?.ifcxVersion) throw new Error('Invalid IFCX header');
+    return readEditable(raw);
   } catch (error) {
     throw new ApiError('invalid_project', error.message);
   }
@@ -116,7 +117,7 @@ const stairInput = {
   type: 'object',
   description: 'Changes on the starter project (all sizes in mm), or a whole saved project in "project".',
   properties: {
-    project: { type: 'object', description: 'A saved Open Stair Studio project (.oss.json), or only its project data (name, number).' },
+    project: { type: 'object', description: 'A saved Open Stair Studio project (.ifcx), or only its project data (name, number).' },
     stair: {
       type: 'object',
       description: 'The stair: type (see families), floorHeight, width, going, risers, nosing, treadThickness, stringerThickness, material, ...',

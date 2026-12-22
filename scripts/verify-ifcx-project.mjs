@@ -6,7 +6,8 @@ import {createIfc4WithApi} from '../src/ifc-export-core.js';
 import {createIfcxWithApi} from '../src/ifcx-export.js';
 import {generateStairGeometry} from '../src/stair.js';
 import {createStairwellIfc} from '../src/stairwell-ifc.js';
-import {makeProject,readEditable,schemaUri} from '../src/ifcx-project.js';
+import {projectFrom} from '../api/stair-api.mjs';
+import {projectFilename,makeProject,readEditable,schemaUri} from '../src/ifcx-project.js';
 import {newInstance} from '../src/stairwell.js';
 import {explorerZip} from '../src/ifcx-explorer.js';
 import {buildWorkshop,individualTreads} from '../src/workshop.js';
@@ -15,6 +16,10 @@ await registerRustCore(readFileSync('src/stair-core-wasm/stair_core_bg.wasm'));
 const api=new IFC.IfcAPI();
 await api.Init();
 const load=name=>readEditable(JSON.parse(readFileSync('examples/'+name+'.oss.json')));
+assert.equal(projectFilename('voorbeeld.OSS.JSON'),'voorbeeld.ifcx');
+assert.equal(projectFilename('trap.IFCX'),'trap.ifcx');
+assert.throws(()=>projectFilename('  '));
+assert.throws(()=>projectFrom({project:{header:{ifcxVersion:'ifcx_alpha'},data:[]}}));
 const straight=load('bim-steektrap-vergelijking');
 const winder=load('bovenkwart-de-vries');
 const pair=load('bim-steektrap-vergelijking');
@@ -31,7 +36,9 @@ async function save(m) {
   const {layer,warnings}=await makeProject(m,async kind=>createIfcxWithApi(api,kind==='Design'?
     createIfc4WithApi(api,m,generateStairGeometry(m.stair)).bytes:await createStairwellIfc(m.project,m.stairwell,m.bim)));
   assert.deepEqual(warnings,[]);
-  return JSON.parse(JSON.stringify(layer));
+  const persisted=JSON.parse(JSON.stringify(layer));
+  assert.deepEqual(projectFrom({project:persisted}).stair,readEditable(persisted).stair);
+  return persisted;
 }
 for(const [name,m] of Object.entries({straight,winder,pair})) {
   const doc=await save(m);

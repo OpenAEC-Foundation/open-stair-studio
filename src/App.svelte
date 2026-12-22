@@ -34,6 +34,7 @@
   import StairwellView from './StairwellView.svelte';
   import WellProperties from './WellProperties.svelte';
   import { editLiftPlanFields } from './precast-plans.js';
+  import { projectFilename } from './ifcx-project.js';
   import { stairwell as concreteExample } from '../examples/trappenhuis-beton.oss.json';
   import { stairwell as liftPlanExample } from '../examples/prefab-elementhijsplannen.oss.json';
   import { assembleWell, componentTypes, newInstance, typeOf } from './stairwell.js';
@@ -599,7 +600,7 @@
         notify('IFCX Explorer-pakket gedownload');
         return;
       }
-      const filename=(mode==='as'?projectName.trim().replace(/[.]ifcx$/i,''):name)+'.ifcx';
+      const filename=projectFilename(mode==='as'?projectName:name);
       downloadFile(filename,JSON.stringify(layer),'application/json');
       const message=warnings.length?'Ontwerp opgeslagen met ontbrekende geometrie · '+warnings.join(' · '):'Download van IFCX-project gestart';
       if(previous===session) commitSession({...session,savedModel:JSON.stringify(model)},message);

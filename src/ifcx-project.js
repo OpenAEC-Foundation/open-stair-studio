@@ -39,6 +39,12 @@ function extensions(layer, ownedPaths) {
   return {...others,header,imports,schemas,data:nodes};
 }
 
+export function projectFilename(name) {
+  const base = name.trim().replace(/(?:[.]oss[.]json|[.]ifcx)+$/i,'').trim();
+  requireValue(base && !/[\\/]/.test(base),'Kies een geldige projectnaam.');
+  return base+'.ifcx';
+}
+
 export function readEditable(layer) {
   if(!layer?.header?.ifcxVersion && !Array.isArray(layer?.data)) return readProject(layer);
   requireValue(Array.isArray(layer.data) && Array.isArray(layer.imports) && object(layer.schemas));
