@@ -136,7 +136,7 @@ export async function makeProject(model, geometry) {
     p.instances.push(path);
     children['Instance_'+p.instances.length]=path;
     data.push({path,inherits:{definition:definitionPath},attributes:{
-      [instance]:{role,definitionPath,placement,...(productPath?{productPath}:{})},
+      [instance]:{role,placement,...(productPath?{productPath}:{})},
       [transform]:{transform:placementTransform(role,placement,settings)}}});
   }
   async function append(kind) {

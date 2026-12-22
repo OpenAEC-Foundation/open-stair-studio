@@ -105,7 +105,7 @@ const ids=doc=>doc.data.map(n=>[n.path,n.attributes['openaec::ifc4::element']?.g
 const twin=await save(pair);
 const placed=getInstances(twin);
 assert.equal(placed.length,2);
-assert.equal(new Set(placed.map(n=>n.attributes['openaec::stair::instance'].definitionPath)).size,1);
+assert.equal(new Set(placed.map(n=>n.inherits.definition)).size,1);
 for(const n of placed) assert(twin.data.some(p=>p.path===n.attributes['openaec::stair::instance'].productPath));
 const moved=readEditable(twin);
 moved.stairwell.instances[1].x+=20;
@@ -134,7 +134,6 @@ newer.imports[0].uri=schemaUri.replace(schemaVersion,'2099.52.0');
 assert.throws(()=>readEditable(newer),/schemaversie/);
 const broken=structuredClone(original);
 getInstances(broken)[0].inherits.definition='missing';
-getInstances(broken)[0].attributes['openaec::stair::instance'].definitionPath='missing';
 assert.throws(()=>readEditable(broken),/ontbreekt/);
 assert.throws(()=>readEditable(JSON.parse(readFileSync('examples/ST-01-coordinatiemodel.ifcx'))),/coördinatiemodel/);
 const empty=await save({...straight,stairEnabled:false});
@@ -147,11 +146,12 @@ assert.deepEqual([fileVersion(old),versionWarning(old)],['2026.52.0','']);
 const opened=readEditable(old), [saved]=old.data.flatMap(n=>n.attributes['openaec::stair::project']??[]);
 const inputs=doc=>{
   const index=new Map(doc.data.map(n=>[n.path,n.attributes]));
-  return getInstances(doc).map(({attributes:{'openaec::stair::instance':{role,placement,definitionPath}}})=>
-    ({role,placement,...index.get(definitionPath)['openaec::stair::definition']}));
+  return getInstances(doc).map(({inherits,attributes:{'openaec::stair::instance':{role,placement,definitionPath}}})=>
+    ({role,placement,...index.get(inherits?.definition??definitionPath)['openaec::stair::definition']}));
 };
 const upgraded=await save(opened);
 assert.deepEqual(inputs(upgraded),inputs(old));
+assert(!JSON.stringify(upgraded).includes('definitionPath'));
 assert.deepEqual(upgraded.data[0].attributes['openaec::stair::project'].settings,saved.settings);
 assert.equal(upgraded.header.openaecSchema,schemaVersion);
 assert.deepEqual(upgraded.imports,[{uri:schemaUri},{uri:'urn:example:finish'}]);
