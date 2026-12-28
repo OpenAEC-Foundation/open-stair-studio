@@ -155,3 +155,7 @@ body:has(.engineering) { page: engineering-report; }
   background: var(--oa-selected);
   box-shadow: inset 0 -2px var(--oa-selected-bar);
 }
+/* The OpenAEC symbol has its own version for dark themes. */
+[data-oa-theme="dark"] .app-icon,
+[data-oa-theme="blueprint"] .app-icon,
+[data-oa-theme="high-contrast-dark"] .app-icon { content: url("/brand/openaec-symbol-on-dark.svg"); }
