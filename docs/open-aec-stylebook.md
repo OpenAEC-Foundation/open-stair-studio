@@ -11,7 +11,7 @@ The OpenAEC Stylebook version 0.4 is the brand reference. The desktop shell uses
 | Light, dark, Blueprint and high-contrast themes | The original Blueprint theme tokens; custom CAM and engineering controls use semantic colors rather than fixed light-theme colors. |
 | Text contrast | `scripts/verify-stylebook-ui.py` checks the brand tokens, fonts, symbol load and at least 4.5:1 contrast for principal text, secondary text, error and accent text on the panel in five themes. |
 
-The symbol is copied unmodified from `OpenAEC-Foundation/OpenAEC-style-book`, `brandbook/assets/logo/svg/openaec-symbol-transparent.svg`, revision `dfdcd415b26604081b1699560621d3e9ae7ea6bf`, under [CC BY-SA 4.0](https://github.com/OpenAEC-Foundation/OpenAEC-style-book/blob/main/LICENSE). See the [official Stylebook](https://github.com/OpenAEC-Foundation/OpenAEC-style-book/blob/main/brandbook/DESIGN-SYSTEM.md) and [desktop layout specification](https://github.com/OpenAEC-Foundation/OpenAEC-style-book/blob/main/brandbook/LAYOUTS.md).
+The symbol is the official OpenAEC Foundation symbol (December 2026): `public/brand/openaec-symbol-transparent.svg` for light themes and `public/brand/openaec-symbol-on-dark.svg` for dark themes, under [CC BY-SA 4.0](https://github.com/OpenAEC-Foundation/OpenAEC-style-book/blob/main/LICENSE). See the [official Stylebook](https://github.com/OpenAEC-Foundation/OpenAEC-style-book/blob/main/brandbook/DESIGN-SYSTEM.md) and [desktop layout specification](https://github.com/OpenAEC-Foundation/OpenAEC-style-book/blob/main/brandbook/LAYOUTS.md).
 
 Run the browser checks against `npm run dev -- --port 5198 --strictPort`:
 
